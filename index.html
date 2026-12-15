@@ -130,7 +130,7 @@ function compose(){if(!base)return;const sh=localShift(),f=r=>r.sana===sh.sana&&
 async function run(f){if(busy)return;busy=true;document.body.style.cursor='progress';try{await f()}catch(e){toast(String(e.message||e).replace(/^.*?Error:\s*/,'')||"Internet bilan aloqa yo'q")}finally{busy=false;document.body.style.cursor=''}}
 // ---- sahifalar
 function login(){view='login';$('nav').hidden=true;app.innerHTML=`<form id="login"><img class="biglogo" alt="SMART PLAST" src="${$('logo').src}"><p class="bigname">SMART PLAST</p><h1>Kirish</h1><p class="mut">OTK yoki rahbar kodini yozing</p><label>Kod<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label><p></p><button class="pri" style="width:100%">Kirish</button></form>`;
- $('login').onsubmit=e=>{e.preventDefault();pin=$('pin').value.trim();run(async()=>{try{await load()}catch(e){pin='';throw e}if(S.role==='rahbar'){ls.del('pin');t0=t1=Date.now()}else ls.set('pin',pin);home()})}}
+ $('login').onsubmit=e=>{e.preventDefault();pin=$('pin').value.trim();run(async()=>{try{await load(true)}catch(e){pin='';throw e}if(S.role==='rahbar'){ls.del('pin');t0=t1=Date.now()}else ls.set('pin',pin);home()})}}
 // rahbar: 5 daqiqa tegilmasa yoki kirganiga 10 daqiqa bo'lsa, kod qayta so'raladi
 let t0=0,t1=0;
 function logout(m){pin='';ls.del('pin');S={};rep=null;app.replaceChildren();if($('dlg').open)$('dlg').close();login();if(m)toast(m)}
@@ -138,10 +138,15 @@ function guard(){if(G&&pin&&S.role==='rahbar'&&(Date.now()-t1>3e5||Date.now()-t0
 for(const ev of['pointerdown','keydown'])document.addEventListener(ev,()=>{guard();t1=Date.now()},true);
 document.addEventListener('visibilitychange',guard);window.addEventListener('pageshow',e=>{if(e.persisted)guard()});setInterval(guard,5000);
 $('out').hidden=!G;$('out').onclick=()=>logout();
-async function load(){let b;
+// fast: planshetda saqlangan ma'lumot bo'lsa, internetni kutmasdan darhol kiradi, serverdan orqada yangilaydi
+async function load(fast){let b;const c=await db.get('boot').catch(()=>null),ok=!!(c&&pin&&c.pin===pin);
+ if(fast&&ok){apply(c);refresh();return}
  try{b=await net('boot');if(b.role==='otk'){b.pin=pin;db.set('boot',b).catch(()=>{})}}
- catch(e){if(e.server)throw e;online=false;const c=await db.get('boot').catch(()=>null);if(!c||!pin||c.pin!==pin)throw Error("Internet yo'q. Birinchi marta internet bor joyda kiring");b=c}
- base=b;compose();badge();$('nav').hidden=false;$('navR').hidden=S.role!=='rahbar';if(online)prefetch()}
+ catch(e){if(e.server)throw e;online=false;if(!ok)throw Error(c?"Internet yo'q. Internetsiz faqat OTK kodi bilan kirish mumkin, rahbar kodi uchun internet kerak":"Internet yo'q. Bu qurilmada bir marta internet bor joyda OTK kodi bilan kiring, keyin internetsiz ham kiradi");b=c}
+ apply(b)}
+function apply(b){base=b;compose();badge();$('nav').hidden=false;$('navR').hidden=S.role!=='rahbar';if(online)prefetch()}
+function refresh(){const p=pin;net('boot').then(b=>{if(p!==pin||S.role!=='otk')return;if(b.role!=='otk')return logout();b.pin=p;db.set('boot',b).catch(()=>{});apply(b);if(view==='home'&&!busy){const y=scrollY;home();scrollTo(0,y)}})
+ .catch(e=>{if(e.server&&p===pin&&/Kod noto/.test(e.message))logout(String(e.message));else{online=false;badge()}})}
 let pre=0;async function prefetch(){if(pre)return;pre=1;const W={};try{
  const ids=[...new Set((S.types||[]).filter(t=>/^img:/.test(t.rasm)).map(t=>t.rasm.slice(4)))];
  for(const id of [...ids.map(i=>i+'_t'),...ids])if(!IMG[id])IMG[id]=new Promise(r=>W[id]=r);
@@ -240,6 +245,6 @@ setInterval(sync,30000);window.addEventListener('online',()=>{online=null;sync()
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 pin=ls.get('pin')||'';
-db.get('q').then(q=>{Q=Array.isArray(q)?q:[]}).catch(()=>{}).finally(()=>{badge();if(!pin)login();else load().then(()=>{if(S.role==='rahbar')logout();else{home();sync()}}).catch(e=>{login();toast(String(e.message||e))})});
+db.get('q').then(q=>{Q=Array.isArray(q)?q:[]}).catch(()=>{}).finally(()=>{badge();if(!pin)login();else load(true).then(()=>{if(S.role==='rahbar')logout();else{home();sync()}}).catch(e=>{login();toast(String(e.message||e))})});
 }
 </script></body></html>
