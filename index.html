@@ -142,7 +142,17 @@ async function load(){let b;
  try{b=await net('boot');if(b.role==='otk'){b.pin=pin;db.set('boot',b).catch(()=>{})}}
  catch(e){if(e.server)throw e;online=false;const c=await db.get('boot').catch(()=>null);if(!c||!pin||c.pin!==pin)throw Error("Internet yo'q. Birinchi marta internet bor joyda kiring");b=c}
  base=b;compose();badge();$('nav').hidden=false;$('navR').hidden=S.role!=='rahbar';if(online)prefetch()}
-let pre=0;async function prefetch(){if(pre)return;pre=1;try{for(const t of S.types||[])if(/^img:/.test(t.rasm)){await getImg(t.rasm.slice(4)+'_t');await getImg(t.rasm.slice(4))}}finally{pre=0}}
+let pre=0;async function prefetch(){if(pre)return;pre=1;const W={};try{
+ const ids=[...new Set((S.types||[]).filter(t=>/^img:/.test(t.rasm)).map(t=>t.rasm.slice(4)))];
+ for(const id of [...ids.map(i=>i+'_t'),...ids])if(!IMG[id])IMG[id]=new Promise(r=>W[id]=r);
+ const need=[];for(const id in W){const c=await db.get('im:'+id).catch(()=>null);if(c){W[id](c);delete W[id]}else need.push(id)}
+ // rasmlar bitta-bitta emas, to'plab olinadi: kichiklari bitta so'rovda, kattalari 4 tadan
+ const th=need.filter(i=>/_t$/.test(i)),fu=need.filter(i=>!/_t$/.test(i)),parts=[];
+ for(let i=0;i<th.length;i+=20)parts.push(th.slice(i,i+20));for(let i=0;i<fu.length;i+=4)parts.push(fu.slice(i,i+4));
+ for(const part of parts){let res={};try{res=await net('imgs',{ids:part})||{}}catch(e){}
+  for(const id of part){const u=res[id];if(typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(u)){db.set('im:'+id,u).catch(()=>{});W[id](u);delete W[id]}}}
+ }finally{for(const id in W){delete IMG[id];W[id](getImg(id))}pre=0}}
+function fillImgs(){app.querySelectorAll('.ph[data-img]').forEach(async e=>{const u=await getImg(e.dataset.img);if(u&&e.isConnected){const i=document.createElement('img');i.className='ph';i.alt='';i.src=u;e.replaceWith(i)}})}
 function mark(v){view=v;document.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));window.scrollTo(0,0)}
 function home(){mark('home');const by=a=>S.recs.filter(r=>r.aparat===a),done=S.machines.filter(m=>by(m.aparat).length).length,all=S.machines.length;
  app.innerHTML=`<h1>${esc(S.shift.smena)} smena, ${esc(dm(S.shift.sana))}</h1><p class="mut" style="margin:0">${all} ta aparatdan ${done} tasi tekshirildi, jami ${S.recs.length} ta tekshiruv</p><div class="bar"><i style="width:${all?done/all*100:0}%"></i></div>`+
@@ -172,10 +182,10 @@ let bSel='',bAp='',bX='',bType=null;
 function brakPage(b,a,x){mark('brak');const bs=[...new Set(S.machines.map(m=>m.bolim))];if(b)bSel=b;if(!bs.includes(bSel))bSel=bs[0];bAp=a||'';bX=x||'';
  const T=S.types.filter(t=>t.bolim===bSel||t.bolim==='Umumiy').sort((p,q)=>(p.bolim==='Umumiy')-(q.bolim==='Umumiy'));
  app.innerHTML=`<h1>Braklar</h1><p class="mut">Bo'limni tanlang, keyin brak turini bosib rasmga oling. Rasm Telegram guruhga boradi.</p><div class="chips">${bs.map(x=>`<button data-b="${esc(x)}" aria-pressed="${x===bSel}">${esc(x)}</button>`).join('')}</div>
- <div class="btypes">${T.map((t,i)=>`<button class="bt ${t.bolim==='Umumiy'?'all':''}" data-t="${i}">${/^https:/.test(t.rasm)?`<img class="ph" src="${esc(t.rasm)}" alt="">`:t.rasm?`<img class="ph" data-img="${esc(t.rasm.slice(4))}_t" alt="Namuna plakat">`:'<span class="ph">Namuna rasm keyin qo\'shiladi</span>'}<b>${esc(t.turi)}</b><small>${esc(t.tavsif)}</small></button>`).join('')}</div>`;
+ <div class="btypes">${T.map((t,i)=>`<button class="bt ${t.bolim==='Umumiy'?'all':''}" data-t="${i}">${/^https:/.test(t.rasm)?`<img class="ph" src="${esc(t.rasm)}" alt="">`:t.rasm?`<span class="ph" data-img="${esc(t.rasm.slice(4))}_t">Rasm yuklanmoqda…</span>`:'<span class="ph">Namuna rasm keyin qo\'shiladi</span>'}<b>${esc(t.turi)}</b><small>${esc(t.tavsif)}</small></button>`).join('')}</div>`;
  app.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>brakPage(e.dataset.b));
  app.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>openBrak(T[e.dataset.t]));
- (async()=>{for(const e of app.querySelectorAll('img[data-img]')){const u=await getImg(e.dataset.img);if(u&&e.isConnected)e.src=u}})()}
+ fillImgs()}
 const IMG={};
 function getImg(id){return IMG[id]??=db.get('im:'+id).catch(()=>null).then(c=>c||net('img',{id}).then(u=>{if(/^data:image\/(jpeg|png|webp);base64,/.test(u)){db.set('im:'+id,u).catch(()=>{});return u}return''})).catch(()=>(delete IMG[id],''))}
 $('bPoster').onclick=()=>$('bPoster').classList.toggle('zoom');
