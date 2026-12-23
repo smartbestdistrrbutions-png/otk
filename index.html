@@ -112,7 +112,7 @@ async function enqueue(fn,p,image){const u=newId(),t=Date.now(),it={uid:u,fn,pin
  Q.push(it);await qsave();compose();sync();return it}
 async function sync(){if(syncing||!Q.some(x=>!x.err))return;syncing=true;badge();
  try{for(const it of[...Q]){if(it.err)continue;const p={...it.p};if(it.img)p.image=await db.get('img:'+it.uid)||'';
-  let res;try{res=await net(it.fn,p,it.pin)}catch(e){if(!e.server){online=false;break}if(/Kod noto|ko'p marta/.test(e.message))break;it.err=e.message;await qsave();continue}
+  let res;try{res=await net(it.fn,p,pin||it.pin)}catch(e){if(!e.server){online=false;break}if(/Kod noto|ko'p marta/.test(e.message))break;it.err=e.message;await qsave();continue}
   Q=Q.filter(x=>x!==it);if(it.img)db.del('img:'+it.uid).catch(()=>{});
   if(it.fn==='save'&&base){base.recs.push(res);if(base.pin)db.set('boot',base).catch(()=>{})}
   await qsave()}}
