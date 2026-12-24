@@ -145,6 +145,8 @@ async function load(fast){let b;const c=await db.get('boot').catch(()=>null),ok=
  catch(e){if(e.server)throw e;online=false;if(!ok)throw Error(c?"Internet yo'q. Internetsiz faqat OTK kodi bilan kirish mumkin, rahbar kodi uchun internet kerak":"Internet yo'q. Bu qurilmada bir marta internet bor joyda OTK kodi bilan kiring, keyin internetsiz ham kiradi");b=c}
  apply(b)}
 function apply(b){base=b;compose();badge();$('nav').hidden=false;$('navR').hidden=S.role!=='rahbar';if(online)prefetch()}
+// orqaga/aparatlar bosilganda serverni kutmasdan darhol ochadi, yangilanish orqada keladi
+function bgLoad(){if(S.role==='otk')return refresh();load().then(()=>{if(view==='home'){const y=scrollY;home();scrollTo(0,y)}}).catch(()=>{})}
 function refresh(){const p=pin;net('boot').then(b=>{if(p!==pin||S.role!=='otk')return;if(b.role!=='otk')return logout();b.pin=p;db.set('boot',b).catch(()=>{});apply(b);if(view==='home'&&!busy){const y=scrollY;home();scrollTo(0,y)}})
  .catch(e=>{if(e.server&&p===pin&&/Kod noto/.test(e.message))logout(String(e.message));else{online=false;badge()}})}
 let pre=0;async function prefetch(){if(pre)return;pre=1;const W={};try{
@@ -238,7 +240,7 @@ function xlsx(sheets){const x=t=>String(t??'').replace(/[\x00-\x08\x0b\x0c\x0e-\
  const dl=dir.reduce((a,b)=>a+b.length,0);return new Blob([...out,...dir,le([0x06054b50,4],[0,4],[F.length,2],[F.length,2],[dl,4],[off,4],[0,2])],{type:C+'sheet'})}
 // ---- boshlash
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),m=e.target.closest('[data-m]');
- if(g){if(g.dataset.go==='home')run(async()=>{await load();home()});else if(g.dataset.go==='brak')brakPage();else{if(!from)setRange('oy');run(report)}}
+ if(g){if(g.dataset.go==='home'){compose();home();bgLoad()}else if(g.dataset.go==='brak')brakPage();else{if(!from)setRange('oy');run(report)}}
  else if(m&&S.machines)check(S.machines[m.dataset.m])});
 setInterval(()=>{if(view==='home'&&!document.hidden&&!busy)load().then(()=>{if(view==='home'){const y=scrollY;home();scrollTo(0,y)}}).catch(()=>{})},120000);
 setInterval(sync,30000);window.addEventListener('online',()=>{online=null;sync()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
