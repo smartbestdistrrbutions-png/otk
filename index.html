@@ -129,7 +129,7 @@ function compose(){if(!base)return;const sh=localShift(),f=r=>r.sana===sh.sana&&
  S={...base,shift:sh,recs:[...base.recs.filter(f),...Q.filter(x=>x.rec&&!x.err).map(x=>x.rec).filter(f)]}}
 async function run(f){if(busy)return;busy=true;document.body.style.cursor='progress';try{await f()}catch(e){toast(String(e.message||e).replace(/^.*?Error:\s*/,'')||"Internet bilan aloqa yo'q")}finally{busy=false;document.body.style.cursor=''}}
 // ---- sahifalar
-function login(){view='login';$('nav').hidden=true;app.innerHTML=`<form id="login"><img class="biglogo" alt="SMART PLAST" src="${$('logo').src}"><p class="bigname">SMART PLAST</p><h1>Kirish</h1><p class="mut">OTK yoki rahbar kodini yozing <small style="opacity:.6">· versiya 7</small></p><label>Kod<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label><p></p><button class="pri" style="width:100%">Kirish</button></form>`;
+function login(){view='login';$('nav').hidden=true;app.innerHTML=`<form id="login"><img class="biglogo" alt="SMART PLAST" src="${$('logo').src}"><p class="bigname">SMART PLAST</p><h1>Kirish</h1><p class="mut">OTK yoki rahbar kodini yozing <small style="opacity:.6">· versiya 8</small></p><label>Kod<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label><p></p><button class="pri" style="width:100%">Kirish</button></form>`;
  $('login').onsubmit=e=>{e.preventDefault();if(busy)return;pin=$('pin').value.trim();const bt=$('login').querySelector('button');bt.disabled=true;bt.textContent='Kirilmoqda…';run(async()=>{try{await load(true)}catch(e){pin='';bt.disabled=false;bt.textContent='Kirish';throw e}if(S.role==='rahbar'){ls.del('pin');t0=t1=Date.now()}else ls.set('pin',pin);home()})}}
 // rahbar: 5 daqiqa tegilmasa yoki kirganiga 10 daqiqa bo'lsa, kod qayta so'raladi
 let t0=0,t1=0;
@@ -160,7 +160,14 @@ let pre=0;async function prefetch(){if(pre)return;pre=1;const W={};try{
   for(const id of part){const u=res[id];if(typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(u)){db.set('im:'+id,u).catch(()=>{});W[id](u);delete W[id]}}}
  }finally{for(const id in W){delete IMG[id];W[id](getImg(id))}pre=0}}
 function fillImgs(){app.querySelectorAll('.ph[data-img]').forEach(async e=>{const u=await getImg(e.dataset.img);if(u&&e.isConnected){const i=document.createElement('img');i.className='ph';i.alt='';i.src=u;e.replaceWith(i)}})}
-function mark(v){view=v;document.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));window.scrollTo(0,0)}
+// telefonning "orqaga" tugmasi dasturni qayta yuklamasin: ichki sahifalar tarixga yoziladi
+let skipPop=false;
+function hist(v){const sub=v!=='home'&&v!=='login',st=history.state&&history.state.v==='sub';
+ if(sub&&!st)history.pushState({v:'sub'},'');else if(!sub&&st){skipPop=true;history.back()}}
+window.addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}
+ if($('dlg').open){$('dlg').close();history.pushState({v:'sub'},'');return}
+ if(view!=='home'&&view!=='login'&&S.machines){compose();home();bgLoad()}});
+function mark(v){hist(v);view=v;document.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));window.scrollTo(0,0)}
 function home(){mark('home');const by=a=>S.recs.filter(r=>r.aparat===a),done=S.machines.filter(m=>by(m.aparat).length).length,all=S.machines.length;
  app.innerHTML=`<h1>${esc(S.shift.smena)} smena, ${esc(dm(S.shift.sana))}</h1><p class="mut" style="margin:0">${all} ta aparatdan ${done} tasi tekshirildi, jami ${S.recs.length} ta tekshiruv</p><div class="bar"><i style="width:${all?done/all*100:0}%"></i></div>`+
  [...new Set(S.machines.map(m=>m.bolim))].map(b=>`<h2>${esc(b)}</h2><div class="tiles">`+S.machines.map((m,i)=>{if(m.bolim!==b)return'';const rs=by(m.aparat),r=rs[rs.length-1];
