@@ -129,7 +129,7 @@ function compose(){if(!base)return;const sh=localShift(),f=r=>r.sana===sh.sana&&
  S={...base,shift:sh,recs:[...base.recs.filter(f),...Q.filter(x=>x.rec&&!x.err).map(x=>x.rec).filter(f)]}}
 async function run(f){if(busy)return;busy=true;document.body.style.cursor='progress';try{await f()}catch(e){toast(String(e.message||e).replace(/^.*?Error:\s*/,'')||"Internet bilan aloqa yo'q")}finally{busy=false;document.body.style.cursor=''}}
 // ---- sahifalar
-function login(){view='login';$('nav').hidden=true;app.innerHTML=`<form id="login"><img class="biglogo" alt="SMART PLAST" src="${$('logo').src}"><p class="bigname">SMART PLAST</p><h1>Kirish</h1><p class="mut">OTK yoki rahbar kodini yozing</p><label>Kod<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label><p></p><button class="pri" style="width:100%">Kirish</button></form>`;
+function login(){view='login';$('nav').hidden=true;app.innerHTML=`<form id="login"><img class="biglogo" alt="SMART PLAST" src="${$('logo').src}"><p class="bigname">SMART PLAST</p><h1>Kirish</h1><p class="mut">OTK yoki rahbar kodini yozing <small style="opacity:.6">· versiya 7</small></p><label>Kod<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label><p></p><button class="pri" style="width:100%">Kirish</button></form>`;
  $('login').onsubmit=e=>{e.preventDefault();if(busy)return;pin=$('pin').value.trim();const bt=$('login').querySelector('button');bt.disabled=true;bt.textContent='Kirilmoqda…';run(async()=>{try{await load(true)}catch(e){pin='';bt.disabled=false;bt.textContent='Kirish';throw e}if(S.role==='rahbar'){ls.del('pin');t0=t1=Date.now()}else ls.set('pin',pin);home()})}}
 // rahbar: 5 daqiqa tegilmasa yoki kirganiga 10 daqiqa bo'lsa, kod qayta so'raladi
 let t0=0,t1=0;
